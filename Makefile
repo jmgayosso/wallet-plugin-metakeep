@@ -6,7 +6,7 @@ MOCHA_OPTS := -u tdd -r ts-node/register -r tsconfig-paths/register --extension 
 NYC_OPTS := --temp-dir build/nyc_output --report-dir build/coverage
 
 lib: ${SRC_FILES} package.json tsconfig.json node_modules rollup.config.js
-	@${BIN}/rollup -c && touch lib
+	@${BIN}/rollup -c && mkdir -p lib/utils && cp src/utils/account-creation.vue lib/utils/account-creation.vue && touch lib
 
 .PHONY: test
 test: node_modules

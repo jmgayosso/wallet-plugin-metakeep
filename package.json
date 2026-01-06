@@ -1,16 +1,16 @@
 {
-    "name": "@wharfkit/wallet-plugin-template",
+    "name": "@wharfkit/wallet-plugin-metakeep",
     "description": "A template to create wallet plugins for use with @wharfkit/session.",
     "version": "1.1.0",
-    "homepage": "https://github.com/wharfkit/wallet-plugin-template",
+    "homepage": "https://github.com/wharfkit/wallet-plugin-metakeep",
     "license": "BSD-3-Clause",
-    "main": "lib/wallet-plugin-template.js",
-    "module": "lib/wallet-plugin-template.m.js",
-    "types": "lib/wallet-plugin-template.d.ts",
+    "main": "lib/wallet-plugin-metakeep.js",
+    "module": "lib/wallet-plugin-metakeep.m.js",
+    "types": "lib/wallet-plugin-metakeep.d.ts",
     "sideEffects": false,
     "files": [
-        "lib/*",
-        "src/*"
+        "lib/**",
+        "src/**"
     ],
     "scripts": {
         "prepare": "make"

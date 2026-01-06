@@ -113,6 +113,7 @@ async function createAccount () {
                 )
 
             })
+            console.log('Response status for createAccount:', response.status);
 
             if (response.status === 400 || response.status === 500 || response.status === 403) {
                 const reader = response.body.getReader();
@@ -125,13 +126,14 @@ async function createAccount () {
             props.onCreateAccount(telosAccountName.value)
             showModal.value = false
         }
-    } catch {
+    } catch (e) {
         errorMessage.value = e.message || e
         isLoading.value = false
     }
 
 }
 
+// Validate if account name is available
 async function validateAccountName () {
     try {
         errorMessage.value = undefined
@@ -239,11 +241,11 @@ async function validateAccountName () {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100%;
   background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
+  color: black !important;
   z-index: 9999;
 }
 

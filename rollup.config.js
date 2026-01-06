@@ -16,7 +16,12 @@ const banner = `
  */
 `.trim()
 
-const external = Object.keys(pkg.peerDependencies)
+const external = [
+    ...Object.keys(pkg.peerDependencies),
+    'vue',
+    './src/utils/account-creation.vue',
+    './utils/account-creation.vue',
+]
 
 /** @type {import('rollup').RollupOptions} */
 export default [
