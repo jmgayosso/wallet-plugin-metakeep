@@ -519,13 +519,11 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
         metakeepCache.cleanCache()
         metakeep = undefined
         this.userCredentials = {email: '', jwt: ''}
-        console.log('[MetaKeep] Clean: done')
     }
 
     setUserCredentials(credentials: {email: string; jwt?: string}) {
         this.userCredentials = credentials
         metakeepCache.setLogged(credentials.email)
-        console.log('[MetaKeep] User credentials set for:', credentials.email)
     }
 
     /**
@@ -612,10 +610,7 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
 
         try {
             const wallet = await metakeep.getWallet()
-            
-            console.log('MetaKeep wallet obtained:', wallet)
             const userEmail = email || wallet.wallet.user?.email || wallet.user?.email || ''
-            console.log('MetaKeep user email:', userEmail)
             
             if (!userEmail) {
                 throw new Error('No user email available from MetaKeep')
@@ -640,16 +635,13 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
         } catch (error: any) {
             const status = error?.status || error?.code
             if (status === 'USER_REQUEST_DENIED') {
-                console.warn('[MetaKeep] Login denied by user')
                 throw new Error('Login denied by user')
             }
             if (status === 'OPERATION_CANCELLED') {
-                console.warn('[MetaKeep] Login cancelled')
                 throw new Error('Login cancelled')
             }
 
             const message = error?.response?.data || error?.message || 'Unknown error during login'
-            console.log('Login error details:', error)
             throw new Error(`MetaKeep login failed: ${message}`)
         }
         finally {
