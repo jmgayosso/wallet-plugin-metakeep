@@ -26,7 +26,8 @@ interface WalletPluginOptions {
     }
     executeRecaptchaRequest?: (action: string) => Promise<string>
     accountCreationEndpoint?: string
-    chainName?: string
+    chainName?: string,
+    accountNameSuffix?: string
 }
 
 type WebRendererWithAppendDialog = {
@@ -50,7 +51,9 @@ const ACCOUNT_CREATION_STYLES = `
 
 .cInput {
     padding: 15px;
-    width: 90%;
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
     border-radius: 8px;
     background-color: #f2f2f2;
     border: 1px solid #ccc;
@@ -166,6 +169,108 @@ const ACCOUNT_CREATION_STYLES = `
     margin-right: -15px;
     margin-left: -15px;
 }
+
+.cInputRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cSuccess {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.cSuccessTitle {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #2e7d32;
+    margin: 0;
+}
+
+.cSuccessName {
+    margin: 0;
+    color: #333;
+}
+
+.checkmark-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: 4px solid #4CAF50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pop 0.4s ease;
+}
+
+.checkmark {
+    width: 32px;
+    height: 16px;
+    border-left: 4px solid #4CAF50;
+    border-bottom: 4px solid #4CAF50;
+    transform: rotate(-45deg);
+    animation: draw 0.5s ease forwards;
+}
+
+@keyframes draw {
+    from {
+        width: 0;
+        height: 0;
+        opacity: 0;
+    }
+    to {
+        width: 32px;
+        height: 16px;
+        opacity: 1;
+    }
+}
+
+@keyframes pop {
+    0% { transform: scale(0.6); }
+    100% { transform: scale(1); }
+}
+
+.cSuffixHint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    color: #555;
+    font-size: 0.9rem;
+}
+
+.cBadge {
+    background-color: #eef6ff;
+    color: #1a73e8;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.cSuffixText {
+    color: #555;
+}
+
+.cSuffixPill {
+    background-color: #eef6ff;
+    color: #000;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid #d6e7ff;
+    flex-shrink: 0;
+}
+
+.cFinalName {
+    margin: 8px 0 0;
+    font-size: 0.95rem;
+    color: #333;
+}
 `
 
 function ensureAccountCreationStyles(container: HTMLElement) {
@@ -176,8 +281,10 @@ function ensureAccountCreationStyles(container: HTMLElement) {
     const existing = root instanceof ShadowRoot
         ? root.querySelector(`#${ACCOUNT_CREATION_STYLE_ID}`)
         : document.getElementById(ACCOUNT_CREATION_STYLE_ID)
-    if (existing) return
-
+    if (existing) {
+        existing.textContent = ACCOUNT_CREATION_STYLES
+        return
+    } 
     const style = document.createElement('style')
     style.id = ACCOUNT_CREATION_STYLE_ID
     style.textContent = ACCOUNT_CREATION_STYLES
@@ -197,7 +304,7 @@ function showMetakeepInModal(ui?: unknown): () => void {
 
     const renderer = ui as WebRendererWithAppendDialog
     if (!renderer?.appendDialog || typeof renderer.appendDialog !== 'function') {
-        return () => { }
+        return () => {}
     }
 
     const cleanupFns: Array<() => void> = []
@@ -266,7 +373,7 @@ function showMetakeepInModal(ui?: unknown): () => void {
 
     const close = renderer.appendDialog({
         title: 'MetaKeep',
-        subtitle: 'Conectando...',
+        subtitle: 'Connecting...',
         render,
     })
 
@@ -285,6 +392,7 @@ async function showAccountCreationDialog(
         executeRecaptchaRequest?: (action: string) => Promise<string>
         accountCreationEndpoint?: string
         chainName?: string
+        accountNameSuffix?: string
     }
 ): Promise<string> {
     if (typeof document === 'undefined') {
@@ -328,6 +436,7 @@ async function showAccountCreationDialog(
                 publicKey: props.publicKey,
                 accountCreationEndpoint: props.accountCreationEndpoint,
                 chainName: props.chainName,
+                accountNameSuffix: props.accountNameSuffix ?? ''
             })
 
             app.mount(host)
@@ -353,6 +462,7 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
     private executeRecaptchaRequest?: (action: string) => Promise<string>
     private accountCreationEndpoint?: string
     private chainName?: string
+    private accountNameSuffix?: string
 
     constructor(options?: WalletPluginOptions) {
         super()
@@ -365,10 +475,11 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
         this.executeRecaptchaRequest = options.executeRecaptchaRequest
         this.accountCreationEndpoint = options.accountCreationEndpoint
         this.chainName = options.chainName
+        this.accountNameSuffix = options.accountNameSuffix
     }
 
     /**
-     * The logic configuration for the wallet plugin.
+     * The logic configuration for the wallet plugin. 
      */
     readonly config: WalletPluginConfig = {
         requiresChainSelect: false,
@@ -403,9 +514,18 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
         return this.handleLogin(context)
     }
 
+    async clean(): Promise<void> {
+        metakeepCache.setLogged(null)
+        metakeepCache.cleanCache()
+        metakeep = undefined
+        this.userCredentials = {email: '', jwt: ''}
+        console.log('[MetaKeep] Clean: done')
+    }
+
     setUserCredentials(credentials: {email: string; jwt?: string}) {
         this.userCredentials = credentials
         metakeepCache.setLogged(credentials.email)
+        console.log('[MetaKeep] User credentials set for:', credentials.email)
     }
 
     /**
@@ -454,6 +574,7 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
                 executeRecaptchaRequest: this.executeRecaptchaRequest,
                 accountCreationEndpoint: this.accountCreationEndpoint,
                 chainName: this.chainName,
+                accountNameSuffix: this.accountNameSuffix,
             })
             // Show message to user about successful account creation
             this.currentContext?.ui.prompt({
@@ -492,7 +613,9 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
         try {
             const wallet = await metakeep.getWallet()
             
+            console.log('MetaKeep wallet obtained:', wallet)
             const userEmail = email || wallet.wallet.user?.email || wallet.user?.email || ''
+            console.log('MetaKeep user email:', userEmail)
             
             if (!userEmail) {
                 throw new Error('No user email available from MetaKeep')
@@ -515,7 +638,18 @@ export class WalletPluginMetakeep extends AbstractWalletPlugin implements Wallet
                 permissionLevel: PermissionLevel.from(`${accountName}@${permission}`),
             }
         } catch (error: any) {
+            const status = error?.status || error?.code
+            if (status === 'USER_REQUEST_DENIED') {
+                console.warn('[MetaKeep] Login denied by user')
+                throw new Error('Login denied by user')
+            }
+            if (status === 'OPERATION_CANCELLED') {
+                console.warn('[MetaKeep] Login cancelled')
+                throw new Error('Login cancelled')
+            }
+
             const message = error?.response?.data || error?.message || 'Unknown error during login'
+            console.log('Login error details:', error)
             throw new Error(`MetaKeep login failed: ${message}`)
         }
         finally {
